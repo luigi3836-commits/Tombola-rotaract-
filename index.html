@@ -33,6 +33,7 @@
       flex-direction: column;
       overflow-x: hidden;
       user-select: none;
+      -webkit-user-select: none;
     }
 
     /* HEADER */
@@ -356,6 +357,7 @@
       align-items: center;
       justify-content: center;
       gap: 10px;
+      touch-action: manipulation;
     }
 
     .btn-draw:hover:not(:disabled) {
@@ -569,7 +571,6 @@
       position: relative;
     }
 
-    /* Separazione visiva delle 6 cartelle tradizionali del tabellone */
     .cell.split-right {
       margin-right: 6px;
     }
@@ -772,10 +773,8 @@
 
   <header>
     <div class="brand-slot" id="brandSlot" title="Clicca per caricare o ritagliare il logo ufficiale">
-      <!-- Qui viene visualizzato il tuo file immagine originale -->
       <img id="customLogoImg" alt="Logo Rotaract Corigliano Rossano Sybaris" />
 
-      <!-- Fallback visibile solo finché non carichi l'immagine originale -->
       <div class="logo-fallback" id="logoFallback">
         <div class="logo-fallback-text">
           <div class="rotaract-title">Rotaract</div>
@@ -887,7 +886,6 @@
     </section>
   </main>
 
-  <!-- INPUT FILE NASCOSTO PER IL LOGO -->
   <input type="file" id="logoFileInput" accept="image/*" style="display:none" />
 
   <!-- MODALE RITAGLIO LOGO -->
@@ -899,7 +897,7 @@
       </h2>
       <p>
         Seleziona l'immagine originale del logo. Lo sfondo nero si fonderà automaticamente nella barra in alto.
-        Usa il cursore <strong>Taglia destra</strong> se vuoi rimuovere l'icona grigia presente sullo screenshot.
+        Usa il cursore <strong>Taglia bordo destro</strong> se vuoi rimuovere eventuali icone sul lato destro.
       </p>
 
       <div class="crop-preview-wrap">
@@ -1068,7 +1066,6 @@
 
     let isSpinning = false;
     let autoTimer = null;
-    let audioCtx = null;
 
     /* ============================
        INIZIALIZZAZIONE DOM
@@ -1136,79 +1133,202 @@
       } catch (e) {}
     }
 
-    /* ============================
-       AUDIO SYNTH (WEB AUDIO API)
-    ============================ */
-    function ensureAudio() {
-      if (!audioCtx) {
+    /* ======================================================
+       AUDIO & VOCE OTTIMIZZATI PER SAFARI (iPadOS) E WINDOWS
+    ====================================================== */
+    let audioCtx = null;
+    let audioUnlocked = false;
+    let voiceUnlocked = false;
+    let italianVoice = null;
+    let activeUtterance = null; // Evita il garbage collection prematuro su Chrome/Safari
+
+    function loadItalianVoice() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices || voices.length === 0) return;
+
+      const itVoices = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('it'));
+      if (itVoices.length === 0) return;
+
+      // Preferisce voci italiane naturali su iPadOS (Alice, Federica, Luca) o Windows (Elsa, Diego, Google)
+      const preferred = itVoices.find((v) =>
+        /alice|federica|luca|elsa|diego|isabella|google italiano/i.test(v.name)
+      );
+      italianVoice = preferred || itVoices.find((v) => v.lang.toLowerCase() === 'it-it') || itVoices[0];
+    }
+
+    if ('speechSynthesis' in window) {
+      loadItalianVoice();
+      window.speechSynthesis.onvoiceschanged = loadItalianVoice;
+    }
+
+    // Da chiamare in modo SINCRONO dentro un tocco/clic dell'utente per sbloccare Safari su iPad
+    function unlockAudioAndVoice(clearSpeechQueue = false) {
+      // 1. Sblocco Web Audio API per iPadOS Safari
+      try {
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) audioCtx = new AC();
-      }
-      if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume();
+        if (AC) {
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+          if (!audioUnlocked) {
+            const silentBuf = audioCtx.createBuffer(1, 1, 22050);
+            const src = audioCtx.createBufferSource();
+            src.buffer = silentBuf;
+            src.connect(audioCtx.destination);
+            src.start(0);
+            audioUnlocked = true;
+          }
+        }
+      } catch (e) {}
+
+      // 2. Sblocco SpeechSynthesis per iPadOS Safari
+      if ('speechSynthesis' in window) {
+        loadItalianVoice();
+        if (clearSpeechQueue && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+          window.speechSynthesis.cancel();
+        }
+        if (state.voiceOn && !voiceUnlocked) {
+          try {
+            const primer = new SpeechSynthesisUtterance(' ');
+            primer.lang = 'it-IT';
+            primer.volume = 0;
+            primer.rate = 10;
+            if (italianVoice) primer.voice = italianVoice;
+            window.speechSynthesis.speak(primer);
+            voiceUnlocked = true;
+          } catch (e) {}
+        }
       }
     }
 
+    // Sblocca il motore audio già al primo tocco in qualsiasi punto della pagina
+    document.addEventListener('touchstart', () => unlockAudioAndVoice(false), { passive: true, once: true });
+    document.addEventListener('pointerdown', () => unlockAudioAndVoice(false), { passive: true, once: true });
+
     function playTick(pitch = 620) {
-      if (!state.soundOn) return;
-      ensureAudio();
-      if (!audioCtx) return;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(pitch, audioCtx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(220, audioCtx.currentTime + 0.045);
-      gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + 0.055);
+      if (!state.soundOn || !audioCtx) return;
+      try {
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(pitch, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.045);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      } catch (e) {}
     }
 
     function playRevealChime() {
-      if (!state.soundOn) return;
-      ensureAudio();
-      if (!audioCtx) return;
-      const notes = [523.25, 659.25, 783.99]; // Do5, Mi5, Sol5
-      notes.forEach((freq, i) => {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        const start = audioCtx.currentTime + i * 0.06;
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, start);
-        gain.gain.setValueAtTime(0.16, start);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.55);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(start);
-        osc.stop(start + 0.6);
-      });
+      if (!state.soundOn || !audioCtx) return;
+      try {
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        const notes = [523.25, 659.25, 783.99]; // Do5, Mi5, Sol5
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const start = audioCtx.currentTime + i * 0.065;
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.2, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.55);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + 0.6);
+        });
+      } catch (e) {}
     }
 
     function speakNumber(num) {
       if (!state.voiceOn || !('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-      const phrase = state.smorfiaOn ? `${num}! ${SMORFIA[num]}` : `Numero ${num}`;
-      const utter = new SpeechSynthesisUtterance(phrase);
-      utter.lang = 'it-IT';
-      utter.rate = 0.96;
-      utter.pitch = 1.0;
-      window.speechSynthesis.speak(utter);
+      loadItalianVoice();
+
+      const speakNow = () => {
+        const phrase = state.smorfiaOn ? `${num}! ${SMORFIA[num]}` : `Numero ${num}`;
+        const utter = new SpeechSynthesisUtterance(phrase);
+        utter.lang = 'it-IT';
+        if (italianVoice) utter.voice = italianVoice;
+        utter.rate = 0.96;
+        utter.pitch = 1.0;
+        utter.volume = 1.0;
+        activeUtterance = utter;
+        utter.onend = () => { activeUtterance = null; };
+        window.speechSynthesis.speak(utter);
+      };
+
+      // Se era rimasta una frase in coda, la ferma lasciando un micro-respiro per Safari
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+        setTimeout(speakNow, 60);
+      } else {
+        speakNow();
+      }
     }
 
-    /* ============================
-       ESTRAZIONE RANDOM CRITTOGRAFICA
-    ============================ */
+    /* ======================================================
+       RANDOMIZZAZIONE AVANZATA: CSPRNG + ENTROPIA FISICA + FISHER-YATES
+    ====================================================== */
+    let entropyState = 0x9e3779b9;
+
+    function feedEntropy(extra = 0) {
+      const hiRes = Math.floor((window.performance ? performance.now() : Date.now()) * 1000) >>> 0;
+      const wall = (Date.now() & 0xffffffff) >>> 0;
+      entropyState = (entropyState ^ hiRes ^ wall ^ (extra >>> 0)) >>> 0;
+      // Mixing a valanga (Murmur3 finalizer) per diffondere ogni singolo bit
+      entropyState = Math.imul(entropyState ^ (entropyState >>> 16), 0x85ebca6b) >>> 0;
+      entropyState = Math.imul(entropyState ^ (entropyState >>> 13), 0xc2b2ae35) >>> 0;
+      entropyState = (entropyState ^ (entropyState >>> 16)) >>> 0;
+    }
+
+    // Raccoglie entropia dai movimenti/tocchi reali durante la serata
+    document.addEventListener('pointermove', (e) => {
+      feedEntropy(((e.clientX | 0) << 16) ^ (e.clientY | 0));
+    }, { passive: true });
+    document.addEventListener('pointerdown', (e) => {
+      feedEntropy(((e.clientX | 0) << 16) ^ (e.clientY | 0) ^ (e.timeStamp | 0));
+    }, { passive: true });
+    document.addEventListener('keydown', (e) => {
+      feedEntropy((e.keyCode || 0) ^ (e.timeStamp | 0));
+    }, { passive: true });
+
+    // Combina CSPRNG hardware con l'entropia fisica mantenendo distribuzione uniforme esatta
+    function secureRandomUint32() {
+      const buf = new Uint32Array(2);
+      window.crypto.getRandomValues(buf);
+      feedEntropy(buf[1]);
+      return (buf[0] ^ entropyState) >>> 0;
+    }
+
+    // Rejection sampling: elimina completamente il modulo bias
     function secureRandomIndex(max) {
-      const buf = new Uint32Array(1);
-      const limit = Math.floor(0xffffffff / max) * max;
+      if (max <= 1) return 0;
+      const range = 0x100000000; // 2^32
+      const limit = range - (range % max);
       let val;
       do {
-        window.crypto.getRandomValues(buf);
-        val = buf[0];
+        val = secureRandomUint32();
       } while (val >= limit);
       return val % max;
+    }
+
+    // Mescolamento integrale Fisher-Yates con CSPRNG
+    function cryptoShuffle(array) {
+      const copy = array.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = secureRandomIndex(i + 1);
+        const tmp = copy[i];
+        copy[i] = copy[j];
+        copy[j] = tmp;
+      }
+      return copy;
     }
 
     function getRemainingNumbers() {
@@ -1228,13 +1348,21 @@
         return;
       }
 
+      // Sblocco sincrono audio/voce e pulizia coda vocale
+      unlockAudioAndVoice(true);
+      feedEntropy(state.drawn.length * 2654435761);
+
       isSpinning = true;
       btnDraw.disabled = true;
       statusText.textContent = 'Estrazione in corso...';
       ball.classList.remove('idle', 'reveal');
       ball.classList.add('spinning');
 
-      const finalNum = remaining[secureRandomIndex(remaining.length)];
+      // Triplo mescolamento Fisher-Yates del panariello prima della pescata finale
+      let bag = cryptoShuffle(remaining);
+      bag = cryptoShuffle(bag);
+      bag = cryptoShuffle(bag);
+      const finalNum = bag[secureRandomIndex(bag.length)];
 
       // Sequenza realistica con rallentamento progressivo
       const delays = [45, 50, 55, 62, 70, 80, 92, 108, 128, 152, 185, 230];
@@ -1242,7 +1370,7 @@
 
       function nextStep() {
         if (step < delays.length) {
-          const fakeNum = remaining[Math.floor(Math.random() * remaining.length)];
+          const fakeNum = bag[secureRandomIndex(bag.length)];
           ballNumber.textContent = fakeNum;
           smorfiaText.textContent = 'Mescolamento nel panariello...';
           playTick(540 + step * 25);
@@ -1250,7 +1378,6 @@
           step++;
           setTimeout(nextStep, wait);
         } else {
-          // Numero finale estratto
           state.drawn.push(finalNum);
           saveState();
           ball.classList.remove('spinning');
@@ -1277,7 +1404,6 @@
       const total = state.drawn.length;
       const latest = total > 0 ? state.drawn[total - 1] : null;
 
-      // Tabellone
       for (let n = 1; n <= 90; n++) {
         cells[n].classList.remove('drawn', 'latest');
       }
@@ -1295,13 +1421,11 @@
         statusText.textContent = 'Pronta';
       }
 
-      // Contatori
       countDrawn.textContent = total;
       countLeft.textContent = 90 - total;
       progressFill.style.width = `${(total / 90) * 100}%`;
       btnDraw.disabled = isSpinning || total >= 90;
 
-      // Ultimi 5 estratti
       recentList.innerHTML = '';
       if (total === 0) {
         recentList.innerHTML = '<span class="recent-empty">Nessun numero ancora estratto</span>';
@@ -1315,13 +1439,11 @@
         });
       }
 
-      // Premi
       document.querySelectorAll('.prize-pill').forEach((btn) => {
         const key = btn.dataset.prize;
         btn.classList.toggle('won', !!state.prizes[key]);
       });
 
-      // Toggles toolbar
       btnSound.classList.toggle('active', state.soundOn);
       btnSound.textContent = `Suoni: ${state.soundOn ? 'ON' : 'OFF'}`;
       btnVoice.classList.toggle('active', state.voiceOn);
@@ -1344,6 +1466,7 @@
     }
 
     function toggleAuto() {
+      unlockAudioAndVoice(false);
       if (autoTimer) {
         stopAuto();
       } else {
@@ -1374,13 +1497,22 @@
 
     btnSound.addEventListener('click', () => {
       state.soundOn = !state.soundOn;
+      if (state.soundOn) {
+        unlockAudioAndVoice(false);
+        playTick(680);
+      }
       saveState();
       renderAll();
     });
 
     btnVoice.addEventListener('click', () => {
       state.voiceOn = !state.voiceOn;
-      if (!state.voiceOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (state.voiceOn) {
+        voiceUnlocked = false;
+        unlockAudioAndVoice(false);
+      } else if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
       saveState();
       renderAll();
     });
@@ -1399,9 +1531,9 @@
       }
     });
 
-    // Premi
     document.querySelectorAll('.prize-pill').forEach((pill) => {
       pill.addEventListener('click', () => {
+        unlockAudioAndVoice(false);
         const key = pill.dataset.prize;
         state.prizes[key] = !state.prizes[key];
         saveState();
@@ -1452,7 +1584,7 @@
       resetModal.classList.remove('open');
     });
 
-    // Barra spaziatrice per estrarre rapidamente
+    // Barra spaziatrice
     document.addEventListener('keydown', (e) => {
       const anyModalOpen = document.querySelector('.modal-backdrop.open');
       if (anyModalOpen) return;
@@ -1492,7 +1624,6 @@
         applyLogoSrc(savedLogo);
         return;
       }
-      // Prova a caricare automaticamente logo.png nella stessa cartella
       const probe = new Image();
       probe.onload = () => applyLogoSrc('logo.png');
       probe.src = 'logo.png';
@@ -1526,7 +1657,6 @@
 
       cropCtx.drawImage(loadedRawImage, x, y, drawW, drawH);
 
-      // Oscura il bordo destro (utile per nascondere l'icona grigia dello screenshot)
       if (cutPct > 0) {
         const cutW = cropCanvas.width * cutPct;
         cropCtx.fillStyle = '#000000';
@@ -1627,6 +1757,7 @@
     }
 
     // Avvio
+    feedEntropy(Date.now());
     initLogo();
     loadState();
   </script>
