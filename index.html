@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tombola — Rotaract Corigliano Rossano "Sybaris"</title>
+  <style>
+    :root {
+      --bg-dark: #07070a;
+      --bg-panel: #111117;
+      --bg-card: #181821;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --rotaract-pink: #d91b5c;
+      --rotaract-pink-bright: #ff2a73;
+      --rotaract-pink-dark: #8f0f3b;
+      --gold: #f5b942;
+      --text-main: #f6f6f9;
+      --text-muted: #8f93a3;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      background: radial-gradient(circle at top center, #1a0b13 0%, var(--bg-dark) 52%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    /* HEADER */
+    header {
+      background: #000000;
+      border-bottom: 1px solid rgba(217, 27, 92, 0.35);
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 6px 28px rgba(0, 0, 0, 0.65);
+      position: relative;
+      z-index: 20;
+    }
+
+    .brand-slot {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      min-height: 58px;
+      position: relative;
+    }
+
+    .brand-slot:hover .logo-edit-hint {
+      opacity: 1;
+    }
+
+    #customLogoImg {
+      height: 58px;
+      max-width: 440px;
+      object-fit: contain;
+      display: none;
+      mix-blend-mode: lighten;
+    }
+
+    .logo-fallback {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo-fallback-text {
+      text-align: right;
+      line-height: 1.1;
+    }
+
+    .logo-fallback-text .rotaract-title {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--rotaract-pink);
+      letter-spacing: -0.02em;
+    }
+
+    .logo-fallback-text .club-name {
+      font-size: 0.92rem;
+      font-weight: 400;
+      color: #a82252;
+      letter-spacing: 0.01em;
+    }
+
+    .logo-divider {
+      width: 1px;
+      height: 44px;
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .logo-upload-pill {
+      font-size: 0.72rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(217, 27, 92, 0.16);
+      border: 1px dashed rgba(217, 27, 92, 0.7);
+      color: #ff79a6;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+
+    .logo-upload-pill:hover {
+      background: rgba(217, 27, 92, 0.3);
+      color: #fff;
+    }
+
+    .logo-edit-hint {
+      position: absolute;
+      bottom: -16px;
+      left: 0;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .tool-btn {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+
+    .tool-btn:hover {
+      border-color: rgba(217, 27, 92, 0.6);
+      background: #221721;
+    }
+
+    .tool-btn.active {
+      background: rgba(217, 27, 92, 0.2);
+      border-color: var(--rotaract-pink);
+      color: #ff9bc0;
+    }
+
+    .tool-btn.danger:hover {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+    }
+
+    /* MAIN LAYOUT */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 20px;
+      padding: 20px 24px;
+      max-width: 1680px;
+      width: 100%;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(24, 24, 33, 0.96) 0%, rgba(14, 14, 20, 0.98) 100%);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* LEFT STAGE */
+    .stage-panel {
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .stage-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    .status-dot::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--rotaract-pink);
+      box-shadow: 0 0 10px var(--rotaract-pink);
+    }
+
+    /* 3D BALL STAGE */
+    .ball-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 0 6px;
+      position: relative;
+    }
+
+    .ball-aura {
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(217, 27, 92, 0.34) 0%, rgba(217, 27, 92, 0) 70%);
+      filter: blur(10px);
+      pointer-events: none;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+
+    .ball {
+      width: 186px;
+      height: 186px;
+      border-radius: 50%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 32% 28%, #ff4d8d 0%, var(--rotaract-pink) 42%, var(--rotaract-pink-dark) 82%, #3d0418 100%);
+      box-shadow:
+        inset -12px -16px 26px rgba(0, 0, 0, 0.55),
+        inset 10px 10px 22px rgba(255, 255, 255, 0.28),
+        0 20px 38px rgba(0, 0, 0, 0.65),
+        0 0 0 4px rgba(255, 255, 255, 0.06);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ball::before {
+      content: '';
+      width: 122px;
+      height: 122px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 32%, #ffffff 0%, #f1f2f6 72%, #d4d7e0 100%);
+      box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.2);
+      position: absolute;
+    }
+
+    .ball-number {
+      position: relative;
+      z-index: 2;
+      font-size: 4.4rem;
+      font-weight: 900;
+      color: #121218;
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+
+    .ball.idle .ball-number {
+      font-size: 3rem;
+      color: #6b7280;
+    }
+
+    .ball.spinning {
+      animation: tumble 0.18s infinite alternate ease-in-out;
+    }
+
+    .ball.reveal {
+      animation: popReveal 0.45s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+
+    @keyframes tumble {
+      0% { transform: scale(0.95) rotate(-6deg); }
+      100% { transform: scale(1.03) rotate(6deg); }
+    }
+
+    @keyframes popReveal {
+      0% { transform: scale(0.84); }
+      55% { transform: scale(1.09); }
+      100% { transform: scale(1); }
+    }
+
+    .smorfia-box {
+      margin-top: 14px;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      width: 100%;
+    }
+
+    .smorfia-text {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #f9c8d9;
+      font-style: italic;
+    }
+
+    .smorfia-box.hidden {
+      display: none;
+    }
+
+    /* CONTROLS */
+    .draw-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-draw {
+      width: 100%;
+      padding: 17px 20px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--rotaract-pink-bright) 0%, var(--rotaract-pink) 55%, #b31249 100%);
+      color: #ffffff;
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(217, 27, 92, 0.42);
+      transition: transform 0.14s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn-draw:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 32px rgba(217, 27, 92, 0.58);
+      filter: brightness(1.06);
+    }
+
+    .btn-draw:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-draw:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .kbd-hint {
+      font-size: 0.72rem;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.28);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    .secondary-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+
+    .auto-box {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .auto-box .tool-btn {
+      flex: 1;
+      justify-content: center;
+      padding: 10px 12px;
+    }
+
+    .speed-select {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 10px 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* RECENT NUMBERS */
+    .section-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .recent-list {
+      display: flex;
+      gap: 8px;
+      min-height: 48px;
+      align-items: center;
+    }
+
+    .recent-chip {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      transition: all 0.2s;
+    }
+
+    .recent-chip:first-child {
+      background: linear-gradient(135deg, var(--rotaract-pink), var(--rotaract-pink-dark));
+      border-color: var(--rotaract-pink-bright);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(217, 27, 92, 0.45);
+    }
+
+    .recent-empty {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    /* PRIZES */
+    .prizes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .prize-pill {
+      padding: 8px 6px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+    }
+
+    .prize-pill:hover {
+      border-color: rgba(245, 185, 66, 0.5);
+      color: #fff;
+    }
+
+    .prize-pill.won {
+      background: linear-gradient(135deg, rgba(245, 185, 66, 0.22), rgba(217, 27, 92, 0.25));
+      border-color: var(--gold);
+      color: #fde68a;
+      box-shadow: 0 0 12px rgba(245, 185, 66, 0.22);
+    }
+
+    .prize-pill.tombola-pill {
+      grid-column: span 2;
+    }
+
+    /* BOARD PANEL */
+    .board-panel {
+      gap: 14px;
+    }
+
+    .board-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .board-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .progress-wrap strong {
+      color: var(--text-main);
+    }
+
+    .progress-bar {
+      width: 140px;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--rotaract-pink), var(--rotaract-pink-bright));
+      transition: width 0.35s ease;
+    }
+
+    /* 10x9 TABELLONE GRID */
+    .board-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      grid-template-rows: repeat(9, 1fr);
+      gap: 8px;
+      min-height: 480px;
+    }
+
+    .cell {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.1rem, 1.9vw, 1.75rem);
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.28);
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+    }
+
+    /* Separazione visiva delle 6 cartelle tradizionali del tabellone */
+    .cell.split-right {
+      margin-right: 6px;
+    }
+
+    .cell.split-bottom {
+      margin-bottom: 6px;
+    }
+
+    .cell.drawn {
+      background: linear-gradient(145deg, var(--rotaract-pink) 0%, var(--rotaract-pink-dark) 100%);
+      border-color: rgba(255, 130, 175, 0.55);
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(217, 27, 92, 0.35);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    .cell.latest {
+      background: linear-gradient(145deg, #ff387f 0%, var(--rotaract-pink) 100%);
+      border-color: #ffffff;
+      transform: scale(1.07);
+      z-index: 3;
+      box-shadow:
+        0 0 0 3px rgba(255, 42, 115, 0.45),
+        0 0 24px rgba(255, 42, 115, 0.85);
+      animation: pulseLatest 1.8s infinite;
+    }
+
+    @keyframes pulseLatest {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(255, 42, 115, 0.45), 0 0 22px rgba(255, 42, 115, 0.75); }
+      50% { box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.35), 0 0 32px rgba(255, 42, 115, 1); }
+    }
+
+    /* MODALS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #14141c;
+      border: 1px solid rgba(217, 27, 92, 0.45);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 580px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal h2 {
+      font-size: 1.2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .crop-preview-wrap {
+      background: #000;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      justify-content: center;
+    }
+
+    #cropCanvas {
+      width: 100%;
+      max-width: 520px;
+      height: auto;
+      background: #000;
+      border-radius: 6px;
+      display: block;
+    }
+
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .slider-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+    }
+
+    .slider-field input[type="range"] {
+      accent-color: var(--rotaract-pink);
+      cursor: pointer;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn-primary {
+      background: var(--rotaract-pink);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      background: var(--rotaract-pink-bright);
+    }
+
+    .history-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-height: 300px;
+      overflow-y: auto;
+      padding: 4px;
+    }
+
+    .history-badge {
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .history-badge span {
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-right: 4px;
+      font-size: 0.75rem;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 1060px) {
+      main {
+        grid-template-columns: 1fr;
+        padding: 14px;
+      }
+      .board-grid {
+        min-height: 380px;
+        gap: 5px;
+      }
+      .cell.split-right { margin-right: 3px; }
+      .cell.split-bottom { margin-bottom: 3px; }
+    }
+
+    @media (max-width: 640px) {
+      header {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 12px 14px;
+      }
+      .brand-slot {
+        justify-content: center;
+      }
+      .toolbar {
+        justify-content: center;
+      }
+      .sliders-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <header>
+    <div class="brand-slot" id="brandSlot" title="Clicca per caricare o ritagliare il logo ufficiale">
+      <!-- Qui viene visualizzato il tuo file immagine originale -->
+      <img id="customLogoImg" alt="Logo Rotaract Corigliano Rossano Sybaris" />
+
+      <!-- Fallback visibile solo finché non carichi l'immagine originale -->
+      <div class="logo-fallback" id="logoFallback">
+        <div class="logo-fallback-text">
+          <div class="rotaract-title">Rotaract</div>
+          <div class="club-name">Corigliano Rossano "Sybaris"</div>
+        </div>
+        <svg width="44" height="44" viewBox="0 0 100 100" aria-hidden="true">
+          <g fill="none" stroke="#d91b5c" stroke-width="6">
+            <circle cx="50" cy="50" r="34" />
+            <circle cx="50" cy="50" r="10" />
+            <line x1="50" y1="16" x2="50" y2="40" />
+            <line x1="50" y1="60" x2="50" y2="84" />
+            <line x1="20.5" y1="33" x2="41.3" y2="45" />
+            <line x1="58.7" y1="55" x2="79.5" y2="67" />
+            <line x1="79.5" y1="33" x2="58.7" y2="45" />
+            <line x1="41.3" y1="55" x2="20.5" y2="67" />
+          </g>
+          <g fill="#d91b5c" id="gearTeeth"></g>
+        </svg>
+        <div class="logo-divider"></div>
+        <span class="logo-upload-pill">+ Carica Logo Originale</span>
+      </div>
+      <span class="logo-edit-hint">Clicca per cambiare/ritagliare il logo</span>
+    </div>
+
+    <div class="toolbar">
+      <button class="tool-btn" id="btnLogo" title="Carica il file immagine del logo">Logo</button>
+      <button class="tool-btn active" id="btnSound" title="Attiva/Disattiva effetti sonori">Suoni: ON</button>
+      <button class="tool-btn active" id="btnVoice" title="Lettura vocale del numero estratto">Voce: ON</button>
+      <button class="tool-btn active" id="btnSmorfia" title="Mostra la Smorfia Napoletana">Smorfia: ON</button>
+      <button class="tool-btn" id="btnHistory" title="Cronologia estrazioni">Cronologia</button>
+      <button class="tool-btn" id="btnFullscreen" title="Modalità proiettore a schermo intero">Schermo intero</button>
+      <button class="tool-btn danger" id="btnReset" title="Inizia una nuova partita">Nuova Partita</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- PANNELLO SINISTRO: ESTRAZIONE -->
+    <section class="panel stage-panel">
+      <div class="stage-header">
+        <span>Estrazione Ufficiale</span>
+        <span class="status-dot" id="statusText">Pronta</span>
+      </div>
+
+      <div class="ball-stage">
+        <div class="ball-aura" id="ballAura"></div>
+        <div class="ball idle" id="ball">
+          <span class="ball-number" id="ballNumber">—</span>
+        </div>
+        <div class="smorfia-box" id="smorfiaBox">
+          <span class="smorfia-text" id="smorfiaText">Premi "Estrai Numero" o Barra Spaziatrice</span>
+        </div>
+      </div>
+
+      <div class="draw-controls">
+        <button class="btn-draw" id="btnDraw">
+          <span>Estrai Numero</span>
+          <span class="kbd-hint">SPAZIO</span>
+        </button>
+
+        <div class="secondary-row">
+          <div class="auto-box">
+            <button class="tool-btn" id="btnAuto">Auto: OFF</button>
+          </div>
+          <select class="speed-select" id="autoDelay" title="Intervallo estrazione automatica">
+            <option value="5000">Ogni 5s</option>
+            <option value="8000" selected>Ogni 8s</option>
+            <option value="12000">Ogni 12s</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">
+          <span>Ultimi 5 estratti</span>
+        </div>
+        <div class="recent-list" id="recentList">
+          <span class="recent-empty">Nessun numero ancora estratto</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">
+          <span>Stato Premi (clicca per segnare)</span>
+        </div>
+        <div class="prizes-grid" id="prizesGrid">
+          <button class="prize-pill" data-prize="ambo">Ambo</button>
+          <button class="prize-pill" data-prize="terno">Terno</button>
+          <button class="prize-pill" data-prize="quaterna">Quaterna</button>
+          <button class="prize-pill" data-prize="cinquina">Cinquina</button>
+          <button class="prize-pill tombola-pill" data-prize="tombola">★ Tombola ★</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANNELLO DESTRO: TABELLONE 1-90 -->
+    <section class="panel board-panel">
+      <div class="board-top">
+        <div class="board-title">Tabellone Ufficiale (1 – 90)</div>
+        <div class="progress-wrap">
+          <span>Estratti: <strong id="countDrawn">0</strong> / 90</span>
+          <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <span>Rimanenti: <strong id="countLeft">90</strong></span>
+        </div>
+      </div>
+
+      <div class="board-grid" id="boardGrid"></div>
+    </section>
+  </main>
+
+  <!-- INPUT FILE NASCOSTO PER IL LOGO -->
+  <input type="file" id="logoFileInput" accept="image/*" style="display:none" />
+
+  <!-- MODALE RITAGLIO LOGO -->
+  <div class="modal-backdrop" id="logoModal">
+    <div class="modal">
+      <h2>
+        <span>Imposta Logo Ufficiale</span>
+        <button class="tool-btn" id="btnPickFile">Scegli immagine...</button>
+      </h2>
+      <p>
+        Seleziona l'immagine originale del logo. Lo sfondo nero si fonderà automaticamente nella barra in alto.
+        Usa il cursore <strong>Taglia destra</strong> se vuoi rimuovere l'icona grigia presente sullo screenshot.
+      </p>
+
+      <div class="crop-preview-wrap">
+        <canvas id="cropCanvas" width="760" height="150"></canvas>
+      </div>
+
+      <div class="sliders-grid">
+        <label class="slider-field">
+          <span>Zoom (<span id="valZoom">100%</span>)</span>
+          <input type="range" id="rngZoom" min="40" max="260" value="100" />
+        </label>
+        <label class="slider-field">
+          <span>Taglia bordo destro (<span id="valCut">0%</span>)</span>
+          <input type="range" id="rngCutRight" min="0" max="35" value="0" />
+        </label>
+        <label class="slider-field">
+          <span>Sposta Orizzontale</span>
+          <input type="range" id="rngX" min="-350" max="350" value="0" />
+        </label>
+        <label class="slider-field">
+          <span>Sposta Verticale</span>
+          <input type="range" id="rngY" min="-600" max="600" value="0" />
+        </label>
+      </div>
+
+      <div class="modal-actions">
+        <button class="tool-btn" id="btnCancelLogo">Chiudi</button>
+        <button class="btn-primary" id="btnSaveLogo">Applica Logo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE CRONOLOGIA -->
+  <div class="modal-backdrop" id="historyModal">
+    <div class="modal">
+      <h2><span>Ordine di Estrazione</span></h2>
+      <div class="history-grid" id="historyGrid"></div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="btnCloseHistory">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE CONFERMA RESET -->
+  <div class="modal-backdrop" id="resetModal">
+    <div class="modal" style="max-width: 420px;">
+      <h2><span>Iniziare una nuova partita?</span></h2>
+      <p>Tutti i numeri estratti sul tabellone e lo stato dei premi verranno azzerati. Il logo salvato resterà intatto.</p>
+      <div class="modal-actions">
+        <button class="tool-btn" id="btnCancelReset">Annulla</button>
+        <button class="btn-primary" id="btnConfirmReset">Sì, Azzera Tutto</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ============================
+       SMORFIA NAPOLETANA (1-90)
+    ============================ */
+    const SMORFIA = {
+      1: "L'Italia",
+      2: "'A piccerella (La bambina)",
+      3: "'A jatta (La gatta)",
+      4: "'O puorco (Il maiale)",
+      5: "'A mano (La mano)",
+      6: "Chella ca guarda 'nterra",
+      7: "'O vasillo (Il vaso)",
+      8: "'A Maronna (La Madonna)",
+      9: "'A figliata (La figliolanza)",
+      10: "'E fasule (I fagioli)",
+      11: "'E suricille (I topolini)",
+      12: "'O surdato (Il soldato)",
+      13: "Sant'Antonio",
+      14: "'O 'mbriaco (L'ubriaco)",
+      15: "'O guaglione (Il ragazzo)",
+      16: "'A furtuna (La fortuna)",
+      17: "'A disgrazia (La disgrazia)",
+      18: "'O sango (Il sangue)",
+      19: "'A resata (La risata)",
+      20: "'A festa (La festa)",
+      21: "'A femmena annura (La donna)",
+      22: "'O pazzo (Il pazzo)",
+      23: "'O scemo (Lo scemo)",
+      24: "'E gguardie (Le guardie)",
+      25: "Natale",
+      26: "Nanninella (Sant'Anna)",
+      27: "'O cantero (Il vaso da notte)",
+      28: "'E zzizze (Il seno)",
+      29: "'O pate d''e ccriature",
+      30: "'E ppalle d''o tenente",
+      31: "'O padrone 'e casa",
+      32: "'O capitone (Il capitone)",
+      33: "L'anne 'e Cristo",
+      34: "'A capa (La testa)",
+      35: "L'auciello (L'uccellino)",
+      36: "'E ccastagnelle (Le nacchere)",
+      37: "'O monaco (Il monaco)",
+      38: "'E mmazzate (Le botte)",
+      39: "'A funa 'nganna",
+      40: "'A paposcia (L'ernia)",
+      41: "'O curtiello (Il coltello)",
+      42: "'O ccafè (Il caffè)",
+      43: "Onna pereta fore 'o barcone",
+      44: "'E ccancelle (Le carceri)",
+      45: "'O vino bbuono (Il vino buono)",
+      46: "'E denare (I soldi)",
+      47: "'O muorto (Il morto)",
+      48: "'O muorto che pparla",
+      49: "'O piezz''e carne",
+      50: "'O ppane (Il pane)",
+      51: "'O ciardino (Il giardino)",
+      52: "'A mamma (La mamma)",
+      53: "'O viecchio (Il vecchio)",
+      54: "'O cappiello (Il cappello)",
+      55: "'A musica (La musica)",
+      56: "'A caruta (La caduta)",
+      57: "'O scartellato (Il gobbo)",
+      58: "'O paccotto (Il pacco)",
+      59: "'E pile (I peli)",
+      60: "Se lamenta (Il lamento)",
+      61: "'O cacciatore (Il cacciatore)",
+      62: "'O muorto acciso",
+      63: "'A sposa (La sposa)",
+      64: "'A sciammeria (La marsina)",
+      65: "'O chianto (Il pianto)",
+      66: "'E ddoie zetelle (Le due zitelle)",
+      67: "'O totaro int''a chitarra",
+      68: "'A zuppa cotta",
+      69: "Sott'e 'ncoppa",
+      70: "'O palazzo (Il palazzo)",
+      71: "L'ommo senza core",
+      72: "'A meraviglia (La meraviglia)",
+      73: "'O spitale (L'ospedale)",
+      74: "'A rotta (La grotta)",
+      75: "Pulecenella (Pulcinella)",
+      76: "'A funtana (La fontana)",
+      77: "'E diavulille (I diavoletti)",
+      78: "'A bella figliola",
+      79: "'O mariuolo (Il ladro)",
+      80: "'A vocca (La bocca)",
+      81: "'E sciure (I fiori)",
+      82: "'A tavula 'mbandita",
+      83: "'O maletiempo (Il maltempo)",
+      84: "'A cchiesa (La chiesa)",
+      85: "L'aneme d''o priatorio",
+      86: "'A puteca (La bottega)",
+      87: "'E perucchie (I pidocchi)",
+      88: "'E casecavalle (I caciocavalli)",
+      89: "'A vecchia (La vecchia)",
+      90: "'A paura (La paura)"
+    };
+
+    /* ============================
+       STATO APPLICAZIONE
+    ============================ */
+    const STORAGE_KEY = 'rotaract_sybaris_tombola_v1';
+    const LOGO_KEY = 'rotaract_sybaris_logo_v1';
+
+    let state = {
+      drawn: [],
+      prizes: { ambo: false, terno: false, quaterna: false, cinquina: false, tombola: false },
+      soundOn: true,
+      voiceOn: true,
+      smorfiaOn: true
+    };
+
+    let isSpinning = false;
+    let autoTimer = null;
+    let audioCtx = null;
+
+    /* ============================
+       INIZIALIZZAZIONE DOM
+    ============================ */
+    const boardGrid = document.getElementById('boardGrid');
+    const ball = document.getElementById('ball');
+    const ballNumber = document.getElementById('ballNumber');
+    const smorfiaBox = document.getElementById('smorfiaBox');
+    const smorfiaText = document.getElementById('smorfiaText');
+    const recentList = document.getElementById('recentList');
+    const countDrawn = document.getElementById('countDrawn');
+    const countLeft = document.getElementById('countLeft');
+    const progressFill = document.getElementById('progressFill');
+    const statusText = document.getElementById('statusText');
+    const btnDraw = document.getElementById('btnDraw');
+    const btnAuto = document.getElementById('btnAuto');
+    const autoDelay = document.getElementById('autoDelay');
+    const btnSound = document.getElementById('btnSound');
+    const btnVoice = document.getElementById('btnVoice');
+    const btnSmorfia = document.getElementById('btnSmorfia');
+
+    // Genera i 24 denti della ruota fallback
+    (function buildGearTeeth() {
+      const g = document.getElementById('gearTeeth');
+      for (let i = 0; i < 24; i++) {
+        const angle = (i * 360) / 24;
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        rect.setAttribute('x', '47.5');
+        rect.setAttribute('y', '6');
+        rect.setAttribute('width', '5');
+        rect.setAttribute('height', '10');
+        rect.setAttribute('rx', '1.5');
+        rect.setAttribute('transform', `rotate(${angle} 50 50)`);
+        g.appendChild(rect);
+      }
+    })();
+
+    // Costruisci tabellone 1-90
+    const cells = {};
+    for (let n = 1; n <= 90; n++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.textContent = n;
+      const col = (n - 1) % 10;
+      const row = Math.floor((n - 1) / 10);
+      if (col === 4) cell.classList.add('split-right');
+      if (row === 2 || row === 5) cell.classList.add('split-bottom');
+      boardGrid.appendChild(cell);
+      cells[n] = cell;
+    }
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && Array.isArray(saved.drawn)) {
+          state = { ...state, ...saved, prizes: { ...state.prizes, ...(saved.prizes || {}) } };
+        }
+      } catch (e) {}
+      renderAll();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    /* ============================
+       AUDIO SYNTH (WEB AUDIO API)
+    ============================ */
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTick(pitch = 620) {
+      if (!state.soundOn) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(pitch, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(220, audioCtx.currentTime + 0.045);
+      gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.055);
+    }
+
+    function playRevealChime() {
+      if (!state.soundOn) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      const notes = [523.25, 659.25, 783.99]; // Do5, Mi5, Sol5
+      notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const start = audioCtx.currentTime + i * 0.06;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.16, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.55);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(start);
+        osc.stop(start + 0.6);
+      });
+    }
+
+    function speakNumber(num) {
+      if (!state.voiceOn || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const phrase = state.smorfiaOn ? `${num}! ${SMORFIA[num]}` : `Numero ${num}`;
+      const utter = new SpeechSynthesisUtterance(phrase);
+      utter.lang = 'it-IT';
+      utter.rate = 0.96;
+      utter.pitch = 1.0;
+      window.speechSynthesis.speak(utter);
+    }
+
+    /* ============================
+       ESTRAZIONE RANDOM CRITTOGRAFICA
+    ============================ */
+    function secureRandomIndex(max) {
+      const buf = new Uint32Array(1);
+      const limit = Math.floor(0xffffffff / max) * max;
+      let val;
+      do {
+        window.crypto.getRandomValues(buf);
+        val = buf[0];
+      } while (val >= limit);
+      return val % max;
+    }
+
+    function getRemainingNumbers() {
+      const drawnSet = new Set(state.drawn);
+      const rem = [];
+      for (let i = 1; i <= 90; i++) {
+        if (!drawnSet.has(i)) rem.push(i);
+      }
+      return rem;
+    }
+
+    function drawNextNumber() {
+      if (isSpinning) return;
+      const remaining = getRemainingNumbers();
+      if (remaining.length === 0) {
+        stopAuto();
+        return;
+      }
+
+      isSpinning = true;
+      btnDraw.disabled = true;
+      statusText.textContent = 'Estrazione in corso...';
+      ball.classList.remove('idle', 'reveal');
+      ball.classList.add('spinning');
+
+      const finalNum = remaining[secureRandomIndex(remaining.length)];
+
+      // Sequenza realistica con rallentamento progressivo
+      const delays = [45, 50, 55, 62, 70, 80, 92, 108, 128, 152, 185, 230];
+      let step = 0;
+
+      function nextStep() {
+        if (step < delays.length) {
+          const fakeNum = remaining[Math.floor(Math.random() * remaining.length)];
+          ballNumber.textContent = fakeNum;
+          smorfiaText.textContent = 'Mescolamento nel panariello...';
+          playTick(540 + step * 25);
+          const wait = delays[step];
+          step++;
+          setTimeout(nextStep, wait);
+        } else {
+          // Numero finale estratto
+          state.drawn.push(finalNum);
+          saveState();
+          ball.classList.remove('spinning');
+          ball.classList.add('reveal');
+          isSpinning = false;
+          renderAll();
+          playRevealChime();
+          speakNumber(finalNum);
+
+          if (state.drawn.length >= 90) {
+            stopAuto();
+            launchConfetti();
+          }
+        }
+      }
+
+      nextStep();
+    }
+
+    /* ============================
+       RENDERING INTERFACCIA
+    ============================ */
+    function renderAll() {
+      const total = state.drawn.length;
+      const latest = total > 0 ? state.drawn[total - 1] : null;
+
+      // Tabellone
+      for (let n = 1; n <= 90; n++) {
+        cells[n].classList.remove('drawn', 'latest');
+      }
+      state.drawn.forEach((n) => cells[n].classList.add('drawn'));
+      if (latest !== null) {
+        cells[latest].classList.add('latest');
+        ball.classList.remove('idle');
+        ballNumber.textContent = latest;
+        smorfiaText.textContent = SMORFIA[latest];
+        statusText.textContent = total === 90 ? 'Completata!' : `Ultimo: ${latest}`;
+      } else {
+        ball.classList.add('idle');
+        ballNumber.textContent = '—';
+        smorfiaText.textContent = 'Premi "Estrai Numero" o Barra Spaziatrice';
+        statusText.textContent = 'Pronta';
+      }
+
+      // Contatori
+      countDrawn.textContent = total;
+      countLeft.textContent = 90 - total;
+      progressFill.style.width = `${(total / 90) * 100}%`;
+      btnDraw.disabled = isSpinning || total >= 90;
+
+      // Ultimi 5 estratti
+      recentList.innerHTML = '';
+      if (total === 0) {
+        recentList.innerHTML = '<span class="recent-empty">Nessun numero ancora estratto</span>';
+      } else {
+        const lastFive = state.drawn.slice(-5).reverse();
+        lastFive.forEach((n) => {
+          const chip = document.createElement('div');
+          chip.className = 'recent-chip';
+          chip.textContent = n;
+          recentList.appendChild(chip);
+        });
+      }
+
+      // Premi
+      document.querySelectorAll('.prize-pill').forEach((btn) => {
+        const key = btn.dataset.prize;
+        btn.classList.toggle('won', !!state.prizes[key]);
+      });
+
+      // Toggles toolbar
+      btnSound.classList.toggle('active', state.soundOn);
+      btnSound.textContent = `Suoni: ${state.soundOn ? 'ON' : 'OFF'}`;
+      btnVoice.classList.toggle('active', state.voiceOn);
+      btnVoice.textContent = `Voce: ${state.voiceOn ? 'ON' : 'OFF'}`;
+      btnSmorfia.classList.toggle('active', state.smorfiaOn);
+      btnSmorfia.textContent = `Smorfia: ${state.smorfiaOn ? 'ON' : 'OFF'}`;
+      smorfiaBox.classList.toggle('hidden', !state.smorfiaOn);
+    }
+
+    /* ============================
+       ESTRAZIONE AUTOMATICA
+    ============================ */
+    function stopAuto() {
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+      }
+      btnAuto.classList.remove('active');
+      btnAuto.textContent = 'Auto: OFF';
+    }
+
+    function toggleAuto() {
+      if (autoTimer) {
+        stopAuto();
+      } else {
+        if (state.drawn.length >= 90) return;
+        btnAuto.classList.add('active');
+        btnAuto.textContent = 'Auto: ON';
+        drawNextNumber();
+        autoTimer = setInterval(() => {
+          if (!isSpinning && state.drawn.length < 90) {
+            drawNextNumber();
+          }
+        }, parseInt(autoDelay.value, 10));
+      }
+    }
+
+    autoDelay.addEventListener('change', () => {
+      if (autoTimer) {
+        stopAuto();
+        toggleAuto();
+      }
+    });
+
+    /* ============================
+       EVENTI PULSANTI & TASTIERA
+    ============================ */
+    btnDraw.addEventListener('click', drawNextNumber);
+    btnAuto.addEventListener('click', toggleAuto);
+
+    btnSound.addEventListener('click', () => {
+      state.soundOn = !state.soundOn;
+      saveState();
+      renderAll();
+    });
+
+    btnVoice.addEventListener('click', () => {
+      state.voiceOn = !state.voiceOn;
+      if (!state.voiceOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      saveState();
+      renderAll();
+    });
+
+    btnSmorfia.addEventListener('click', () => {
+      state.smorfiaOn = !state.smorfiaOn;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('btnFullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    // Premi
+    document.querySelectorAll('.prize-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const key = pill.dataset.prize;
+        state.prizes[key] = !state.prizes[key];
+        saveState();
+        renderAll();
+        if (state.prizes[key] && key === 'tombola') {
+          launchConfetti();
+          playRevealChime();
+        }
+      });
+    });
+
+    // Cronologia
+    const historyModal = document.getElementById('historyModal');
+    const historyGrid = document.getElementById('historyGrid');
+    document.getElementById('btnHistory').addEventListener('click', () => {
+      historyGrid.innerHTML = '';
+      if (state.drawn.length === 0) {
+        historyGrid.innerHTML = '<p>Nessun numero ancora estratto.</p>';
+      } else {
+        state.drawn.forEach((n, idx) => {
+          const item = document.createElement('div');
+          item.className = 'history-badge';
+          item.innerHTML = `<span>#${idx + 1}</span>${n}`;
+          historyGrid.appendChild(item);
+        });
+      }
+      historyModal.classList.add('open');
+    });
+    document.getElementById('btnCloseHistory').addEventListener('click', () => {
+      historyModal.classList.remove('open');
+    });
+
+    // Reset
+    const resetModal = document.getElementById('resetModal');
+    document.getElementById('btnReset').addEventListener('click', () => {
+      resetModal.classList.add('open');
+    });
+    document.getElementById('btnCancelReset').addEventListener('click', () => {
+      resetModal.classList.remove('open');
+    });
+    document.getElementById('btnConfirmReset').addEventListener('click', () => {
+      stopAuto();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      state.drawn = [];
+      state.prizes = { ambo: false, terno: false, quaterna: false, cinquina: false, tombola: false };
+      saveState();
+      renderAll();
+      resetModal.classList.remove('open');
+    });
+
+    // Barra spaziatrice per estrarre rapidamente
+    document.addEventListener('keydown', (e) => {
+      const anyModalOpen = document.querySelector('.modal-backdrop.open');
+      if (anyModalOpen) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        drawNextNumber();
+      }
+    });
+
+    /* ============================
+       GESTIONE LOGO UFFICIALE + RITAGLIO
+    ============================ */
+    const customLogoImg = document.getElementById('customLogoImg');
+    const logoFallback = document.getElementById('logoFallback');
+    const logoModal = document.getElementById('logoModal');
+    const logoFileInput = document.getElementById('logoFileInput');
+    const cropCanvas = document.getElementById('cropCanvas');
+    const cropCtx = cropCanvas.getContext('2d');
+    const rngZoom = document.getElementById('rngZoom');
+    const rngX = document.getElementById('rngX');
+    const rngY = document.getElementById('rngY');
+    const rngCutRight = document.getElementById('rngCutRight');
+    const valZoom = document.getElementById('valZoom');
+    const valCut = document.getElementById('valCut');
+
+    let loadedRawImage = null;
+
+    function applyLogoSrc(src) {
+      customLogoImg.src = src;
+      customLogoImg.style.display = 'block';
+      logoFallback.style.display = 'none';
+    }
+
+    function initLogo() {
+      const savedLogo = localStorage.getItem(LOGO_KEY);
+      if (savedLogo) {
+        applyLogoSrc(savedLogo);
+        return;
+      }
+      // Prova a caricare automaticamente logo.png nella stessa cartella
+      const probe = new Image();
+      probe.onload = () => applyLogoSrc('logo.png');
+      probe.src = 'logo.png';
+    }
+
+    function drawCropPreview() {
+      cropCtx.fillStyle = '#000000';
+      cropCtx.fillRect(0, 0, cropCanvas.width, cropCanvas.height);
+
+      if (!loadedRawImage) {
+        cropCtx.fillStyle = '#8f93a3';
+        cropCtx.font = '18px Segoe UI, sans-serif';
+        cropCtx.textAlign = 'center';
+        cropCtx.fillText('Clicca "Scegli immagine..." per caricare il logo', cropCanvas.width / 2, cropCanvas.height / 2 + 6);
+        return;
+      }
+
+      const zoom = parseInt(rngZoom.value, 10) / 100;
+      const offX = parseInt(rngX.value, 10);
+      const offY = parseInt(rngY.value, 10);
+      const cutPct = parseInt(rngCutRight.value, 10) / 100;
+
+      valZoom.textContent = `${rngZoom.value}%`;
+      valCut.textContent = `${rngCutRight.value}%`;
+
+      const baseScale = cropCanvas.width / loadedRawImage.width;
+      const drawW = loadedRawImage.width * baseScale * zoom;
+      const drawH = loadedRawImage.height * baseScale * zoom;
+      const x = (cropCanvas.width - drawW) / 2 + offX;
+      const y = (cropCanvas.height - drawH) / 2 + offY;
+
+      cropCtx.drawImage(loadedRawImage, x, y, drawW, drawH);
+
+      // Oscura il bordo destro (utile per nascondere l'icona grigia dello screenshot)
+      if (cutPct > 0) {
+        const cutW = cropCanvas.width * cutPct;
+        cropCtx.fillStyle = '#000000';
+        cropCtx.fillRect(cropCanvas.width - cutW, 0, cutW, cropCanvas.height);
+      }
+    }
+
+    function openLogoModal() {
+      logoModal.classList.add('open');
+      drawCropPreview();
+    }
+
+    document.getElementById('brandSlot').addEventListener('click', openLogoModal);
+    document.getElementById('btnLogo').addEventListener('click', openLogoModal);
+    document.getElementById('btnPickFile').addEventListener('click', () => logoFileInput.click());
+    document.getElementById('btnCancelLogo').addEventListener('click', () => logoModal.classList.remove('open'));
+
+    logoFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          loadedRawImage = img;
+          rngZoom.value = 100;
+          rngX.value = 0;
+          rngY.value = 0;
+          rngCutRight.value = 0;
+          drawCropPreview();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    [rngZoom, rngX, rngY, rngCutRight].forEach((el) => {
+      el.addEventListener('input', drawCropPreview);
+    });
+
+    document.getElementById('btnSaveLogo').addEventListener('click', () => {
+      if (!loadedRawImage) {
+        logoModal.classList.remove('open');
+        return;
+      }
+      const dataUrl = cropCanvas.toDataURL('image/png');
+      try {
+        localStorage.setItem(LOGO_KEY, dataUrl);
+      } catch (e) {}
+      applyLogoSrc(dataUrl);
+      logoModal.classList.remove('open');
+    });
+
+    /* ============================
+       CORIANDOLI PER LA TOMBOLA
+    ============================ */
+    function launchConfetti() {
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#d91b5c', '#ff2a73', '#f5b942', '#ffffff', '#ff85b3'];
+      const pieces = Array.from({ length: 130 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 200,
+        w: 6 + Math.random() * 6,
+        h: 10 + Math.random() * 8,
+        vx: (Math.random() - 0.5) * 4,
+        vy: 3 + Math.random() * 4.5,
+        rot: Math.random() * 360,
+        vrot: (Math.random() - 0.5) * 10,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      }));
+
+      let frames = 0;
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        frames++;
+        if (frames < 190) {
+          requestAnimationFrame(animate);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      animate();
+    }
+
+    // Avvio
+    initLogo();
+    loadState();
+  </script>
+</body>
+</html>
